@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sunrise Bay Resort — Reading Quiz</title>
+<style>
+  :root{
+    --sage: #5B8DEF;
+    --sage-dark: #2F5FBF;
+    --sage-darker: #1E3F8A;
+    --bamboo-light: #EAF1FD;
+    --bamboo-mid: #D3E3FA;
+    --white: #FFFFFF;
+    --text: #1B2A4A;
+    --correct: #4CAF50;
+    --wrong: #E05555;
+  }
+  *{ box-sizing: border-box; }
+  html, body{
+    margin:0; padding:0;
+    width:100%; height:100vh;
+    overflow:hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--white);
+    color: var(--text);
+  }
+  .app{ display:flex; flex-direction: column; height:100vh; width:100vw; overflow:hidden; }
+
+  header{
+    display:grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    align-items:center;
+    background: var(--sage-dark);
+    color: var(--white);
+    padding: 10px 24px;
+    height: 64px;
+    flex-shrink:0;
+  }
+  header .q-indicator{ font-size: 1.05rem; font-weight:600; justify-self: start; }
+  header .title{ font-size: 1.35rem; font-weight:700; text-align:center; justify-self: center; letter-spacing: 0.3px; }
+  header .stopwatch{ justify-self:end; display:flex; align-items:center; gap:8px; }
+  header .stopwatch .time{
+    font-variant-numeric: tabular-nums;
+    font-size: 1.1rem;
+    background: rgba(255,255,255,0.15);
+    padding: 4px 10px;
+    border-radius: 6px;
+    min-width: 64px;
+    text-align:center;
+  }
+  header .stopwatch button{
+    background: var(--bamboo-light);
+    color: var(--sage-darker);
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight:600;
+    cursor:pointer;
+  }
+  header .stopwatch button:hover{ background: var(--white); }
+
+  .main{ display:flex; flex: 1; overflow:hidden; height: calc(100vh - 64px); }
+
+  .reading-pane{
+    width: 75%;
+    height:100%;
+    overflow:hidden;
+    padding: 16px 28px;
+    background: var(--bamboo-light);
+    border-right: 3px solid var(--sage);
+  }
+  .reading-pane p{
+    line-height: 1.5;
+    font-size: 1.1rem;
+    margin: 0 0 12px 0;
+    text-align: left;
+  }
+  .evidence{ transition: background-color 0.3s ease; border-radius: 3px; }
+  .evidence.active-highlight{
+    background-color: #FFE38A;
+    box-shadow: 0 0 0 2px #FFCC33;
+    padding: 1px 2px;
+  }
+
+  .question-pane{
+    width: 25%;
+    height:100%;
+    display:flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 18px 14px 20px;
+    overflow:hidden;
+    background: var(--white);
+  }
+  .question-content{
+    flex:1;
+    overflow:hidden;
+    width: 100%;
+    display:flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .question-text{
+    font-size: 1.02rem;
+    font-weight:700;
+    margin-bottom: 8px;
+    color: var(--sage-darker);
+    text-align: left;
+    line-height: 1.3;
+  }
+  .multi-note{
+    font-size: 0.82rem;
+    font-style: italic;
+    color: var(--sage-dark);
+    margin-bottom: 6px;
+    text-align: left;
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    align-items: flex-start;
+    gap:6px;
+    margin-top: 4px;
+    width: 100%;
+  }
+  .option{
+    border: 2px solid var(--sage);
+    background: var(--bamboo-light);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor:pointer;
+    font-size: 0.93rem;
+    line-height: 1.3;
+    text-align: left;
+    width: 100%;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  }
+  .option:hover:not(.locked){ background: var(--bamboo-mid); transform: translateX(2px); }
+  .option.locked{ cursor: default; }
+  .option.correct{ background: var(--correct); border-color: var(--correct); color: white; font-weight:600; }
+  .option.wrong{ background: var(--wrong); border-color: var(--wrong); color: white; font-weight:600; }
+  .option.reveal-correct{ background: var(--correct); border-color: var(--correct); color: white; font-weight:600; }
+
+  .show-in-text-btn{
+    margin-top: 8px;
+    align-self:flex-start;
+    background: var(--sage);
+    color: white;
+    border:none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 0.9rem;
+    font-weight:600;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .show-in-text-btn:hover:not(:disabled){ background: var(--sage-darker); }
+  .show-in-text-btn:disabled{ background: #B7C6E6; cursor: not-allowed; }
+
+  .nav-buttons{
+    display:flex;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 2px solid var(--bamboo-mid);
+    flex-shrink:0;
+  }
+  .nav-buttons button{
+    background: var(--sage-dark);
+    color:white;
+    border:none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .nav-buttons button:disabled{ background: #B9C7AE; cursor: not-allowed; }
+  .nav-buttons button:hover:not(:disabled){ background: var(--sage-darker); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="q-indicator" id="qIndicator">Question 1 of 10</div>
+    <div class="title">Sunrise Bay Resort</div>
+    <div class="stopwatch">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn">Pause</button>
+      <div class="time" id="timeDisplay">00:00</div>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="reading-pane" id="readingPane">
+      <p><span class="evidence" data-q="1 2">Sunrise Bay Resort is a beach resort on the northern coast of Lombok, West Nusa Tenggara, Indonesia.</span> It lies about 45 kilometers from Lombok International Airport and can be reached by car in roughly 90 minutes. The resort faces a long stretch of white sand and is surrounded by coconut trees.</p>
+
+      <p><span class="evidence" data-q="1">The resort is known for its comfortable villas, each with a private terrace overlooking the sea.</span> <span class="evidence" data-q="1 6 10">Guests can also enjoy a large swimming pool, a spa, and a restaurant that serves fresh seafood bought every morning from local fishermen.</span> <span class="evidence" data-q="3 10">Most of the staff come from nearby villages, so guests receive warm and genuine hospitality.</span></p>
+
+      <p><span class="evidence" data-q="1 4">In the morning, most guests snorkel at the coral reef only 100 meters from the shore, where they can see turtles and colorful fish.</span> Others rent kayaks or join a cycling tour through the nearby village. In the afternoon, many guests relax at the spa. <span class="evidence" data-q="8">As the sun sets, the serene beach becomes quiet and the sky turns orange, while a traditional dance is performed on the sand.</span></p>
+
+      <p><span class="evidence" data-q="5 7">Because the sun is strong at midday, guests are advised to wear sunscreen and a hat.</span> The best time to visit is from May to September, when the weather is dry and the sea is calm. <span class="evidence" data-q="9">Booking in advance is recommended in July and August because the resort is usually full.</span></p>
+    </div>
+
+    <div class="question-pane">
+      <div class="question-content" id="questionContent"></div>
+      <button class="show-in-text-btn" id="showInTextBtn">Show in text</button>
+      <div class="nav-buttons">
+        <button id="prevBtn">Previous</button>
+        <button id="nextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    { id: 1, text: "The purpose of the text is to ...", multi: false, options: [
+      { label: "A", text: "persuade readers to buy souvenirs in Lombok", correct: false },
+      { label: "B", text: "describe the location, facilities, and activities at Sunrise Bay Resort", correct: true },
+      { label: "C", text: "tell the history of Lombok Island", correct: false },
+      { label: "D", text: "explain how to cook fresh seafood", correct: false },
+      { label: "E", text: "compare Sunrise Bay Resort with other resorts", correct: false } ] },
+    { id: 2, text: "Where is Sunrise Bay Resort located?", multi: false, options: [
+      { label: "A", text: "On the southern coast of Bali", correct: false },
+      { label: "B", text: "In the center of Lombok, next to the airport", correct: false },
+      { label: "C", text: "In East Java, 45 kilometers from the sea", correct: false },
+      { label: "D", text: "On the northern coast of Lombok, West Nusa Tenggara", correct: true },
+      { label: "E", text: "On a small island 100 meters from the coral reef", correct: false } ] },
+    { id: 3, text: "\"Most of the staff come from nearby villages, so guests receive warm and genuine hospitality.\" The word genuine is closest in meaning to ...", multi: false, options: [
+      { label: "A", text: "sincere", correct: true },
+      { label: "B", text: "false", correct: false },
+      { label: "C", text: "expensive", correct: false },
+      { label: "D", text: "formal", correct: false },
+      { label: "E", text: "temporary", correct: false } ] },
+    { id: 4, text: "What do most guests do in the morning?", multi: false, options: [
+      { label: "A", text: "Swim in the large pool", correct: false },
+      { label: "B", text: "Watch a traditional dance", correct: false },
+      { label: "C", text: "Snorkel at the coral reef", correct: true },
+      { label: "D", text: "Relax at the spa", correct: false },
+      { label: "E", text: "Eat seafood at the restaurant", correct: false } ] },
+    { id: 5, text: "\"Guests are advised to wear sunscreen and a hat.\" The word advised is closest in meaning to ...", multi: false, options: [
+      { label: "A", text: "forced", correct: false },
+      { label: "B", text: "forbidden", correct: false },
+      { label: "C", text: "allowed", correct: false },
+      { label: "D", text: "required to pay", correct: false },
+      { label: "E", text: "encouraged", correct: true } ] },
+    { id: 6, text: "Which statement is consistent with the text?", multi: false, options: [
+      { label: "A", text: "The resort is 100 kilometers from the airport.", correct: false },
+      { label: "B", text: "The restaurant serves seafood bought from local fishermen.", correct: true },
+      { label: "C", text: "All guests share one large room.", correct: false },
+      { label: "D", text: "The coral reef is far from the beach.", correct: false },
+      { label: "E", text: "The resort is open only in the rainy season.", correct: false } ] },
+    { id: 7, text: "Why are guests advised to wear sunscreen and a hat?", multi: false, options: [
+      { label: "A", text: "It rains heavily at midday.", correct: false },
+      { label: "B", text: "The beach closes at noon.", correct: false },
+      { label: "C", text: "The staff require it.", correct: false },
+      { label: "D", text: "The sun is strong at midday.", correct: true },
+      { label: "E", text: "The sea water is very cold.", correct: false } ] },
+    { id: 8, text: "\"As the sun sets, the serene beach becomes quiet.\" The word serene most likely means ...", multi: false, options: [
+      { label: "A", text: "calm and peaceful", correct: true },
+      { label: "B", text: "loud and crowded", correct: false },
+      { label: "C", text: "hot and dry", correct: false },
+      { label: "D", text: "dark and dangerous", correct: false },
+      { label: "E", text: "wide and empty", correct: false } ] },
+    { id: 9, text: "Which conclusion can be drawn from paragraph 4?", multi: false, options: [
+      { label: "A", text: "The resort is cheap for most tourists.", correct: false },
+      { label: "B", text: "The resort is closed during the dry season.", correct: false },
+      { label: "C", text: "The resort has many visitors in July and August.", correct: true },
+      { label: "D", text: "Snorkeling is impossible in July.", correct: false },
+      { label: "E", text: "The sea is rough from May to September.", correct: false } ] },
+    { id: 10, text: "Why does the author mention that the restaurant buys seafood from local fishermen and that the staff come from nearby villages (paragraph 2)?", multi: false, options: [
+      { label: "A", text: "To show that the resort is very expensive", correct: false },
+      { label: "B", text: "To explain how seafood is cooked", correct: false },
+      { label: "C", text: "To warn guests about the food", correct: false },
+      { label: "D", text: "To compare the resort with other hotels", correct: false },
+      { label: "E", text: "To show that the resort serves fresh food and supports the local community", correct: true } ] }
+  ];
+
+  const answers = questions.map(() => ({ selected: [], locked: false }));
+  let currentIndex = 0;
+
+  const qIndicator = document.getElementById('qIndicator');
+  const questionContent = document.getElementById('questionContent');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const showInTextBtn = document.getElementById('showInTextBtn');
+
+  function renderQuestion(){
+    const q = questions[currentIndex];
+    const state = answers[currentIndex];
+    qIndicator.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+
+    let html = `<div class="question-text">${currentIndex + 1}. ${q.text}</div>`;
+    if(q.multi){
+      html += `<div class="multi-note">There is more than one correct answer. Click on every correct answer!</div>`;
+    }
+    html += `<div class="options">`;
+    q.options.forEach((opt, idx) => {
+      let cls = 'option';
+      if(state.selected.includes(idx)){
+        cls += ' locked ' + (opt.correct ? 'correct' : 'wrong');
+      } else if(state.locked){
+        cls += ' locked';
+        if(opt.correct) cls += ' reveal-correct';
+      }
+      html += `<div class="${cls}" data-idx="${idx}">${opt.label}. ${opt.text}</div>`;
+    });
+    html += `</div>`;
+    questionContent.innerHTML = html;
+    questionContent.querySelectorAll('.option').forEach(el => el.addEventListener('click', onOptionClick));
+
+    showInTextBtn.disabled = !state.locked;
+    prevBtn.disabled = currentIndex === 0;
+    nextBtn.disabled = currentIndex === questions.length - 1;
+    clearHighlights();
+  }
+
+  function onOptionClick(e){
+    const idx = parseInt(e.currentTarget.getAttribute('data-idx'));
+    const q = questions[currentIndex];
+    const state = answers[currentIndex];
+    if(state.locked || state.selected.includes(idx)) return;
+
+    state.selected.push(idx);
+    const opt = q.options[idx];
+    e.currentTarget.classList.add('locked', opt.correct ? 'correct' : 'wrong');
+
+    if(q.multi){
+      const need = q.options.filter(o => o.correct).length;
+      const got = state.selected.filter(i => q.options[i].correct).length;
+      if(got === need) state.locked = true;
+    } else {
+      state.locked = true;
+    }
+    if(state.locked) renderQuestion();
+  }
+
+  function clearHighlights(){
+    document.querySelectorAll('.evidence').forEach(el => el.classList.remove('active-highlight'));
+  }
+
+  showInTextBtn.addEventListener('click', () => {
+    if(!answers[currentIndex].locked) return;
+    clearHighlights();
+    const qId = questions[currentIndex].id;
+    const targets = document.querySelectorAll(`.evidence[data-q~="${qId}"]`);
+    targets.forEach(el => el.classList.add('active-highlight'));
+  });
+
+  prevBtn.addEventListener('click', () => { if(currentIndex > 0){ currentIndex--; renderQuestion(); } });
+  nextBtn.addEventListener('click', () => { if(currentIndex < questions.length - 1){ currentIndex++; renderQuestion(); } });
+
+  let seconds = 0, timerInterval = null;
+  const timeDisplay = document.getElementById('timeDisplay');
+  function formatTime(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+  document.getElementById('startBtn').addEventListener('click', () => {
+    if(timerInterval) return;
+    timerInterval = setInterval(() => { seconds++; timeDisplay.textContent = formatTime(seconds); }, 1000);
+  });
+  document.getElementById('pauseBtn').addEventListener('click', () => { clearInterval(timerInterval); timerInterval = null; });
+
+  renderQuestion();
+</script>
+</body>
+</html>
